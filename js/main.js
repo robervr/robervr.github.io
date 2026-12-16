@@ -5,7 +5,7 @@
    1. INSTELLINGEN  – hier pas je de meeste dingen aan
    ===================================================================== */
 const CONFIG = {
-  arrowImage: 'images/arrow.png',   // jouw groene pixelpijl. Moet naar RECHTS wijzen; links wordt gespiegeld.
+  arrowStyle: 'klassiek',           // vorm van de groene pijl: 'klassiek', 'stevig', 'zwaluwstaart' of 'chevron'
   penaltyPerWrong: 0.5,             // puntenaftrek per onterecht overgeverfd (eerlijk) bord
   // Optioneel: eigen opgenomen agent-stem (mp3). Bestaat het bestand niet, dan spreekt de browser de tekst uit.
   voiceFiles: {} /* optioneel: audio/brief1.mp3 ... en audio/einde.mp3 worden vanzelf gebruikt als ze bestaan, zie make-voice.py */,
@@ -79,7 +79,7 @@ const DECO = {
 };
 const SCENES = [
   {
-    id: 'entree', name: 'Entree', image: 'images/entree.jpg',
+    id: 'entree', name: 'Entree',
     decor: { ceil:'#3a4788', wall:'#9aa7d9', floor:'#cdbf9f', shops:[
       {x:3,y:22,w:24,h:50,c:'#7b5ea7',label:'BOEKENHOEK'},
       {x:73,y:22,w:24,h:50,c:'#2a9d8f',label:'KOFFIE & CO'}]},
@@ -100,7 +100,7 @@ const SCENES = [
     ]
   },
   {
-    id: 'winkelstraat', name: 'Winkelstraat', image: 'images/winkelstraat.jpg',
+    id: 'winkelstraat', name: 'Winkelstraat',
     decor: { ceil:'#2f3b7a', wall:'#b7a5c9', floor:'#c8b6a0', shops:[
       {x:3,y:24,w:22,h:48,c:'#e76f51',label:'SCHOENEN'},
       {x:39,y:24,w:22,h:48,c:'#264653',label:'MODE'},
@@ -119,7 +119,7 @@ const SCENES = [
     ]
   },
   {
-    id: 'mode', name: 'Mode & Elektronica', image: 'images/mode.jpg',
+    id: 'mode', name: 'Mode & Elektronica',
     decor: { ceil:'#3a2f6b', wall:'#a9b6c9', floor:'#bfae98', shops:[
       {x:3,y:24,w:30,h:48,c:'#3d5a80',label:'ELEKTRO'},
       {x:67,y:24,w:30,h:48,c:'#98505a',label:'JASSEN'}]},
@@ -137,7 +137,7 @@ const SCENES = [
     ]
   },
   {
-    id: 'salon', name: 'Opticien & Salon', image: 'images/salon.jpg',
+    id: 'salon', name: 'Opticien & Salon',
     decor: { ceil:'#2b4a66', wall:'#b4d0d6', floor:'#d2c7b2', shops:[
       {x:3,y:24,w:32,h:48,c:'#7c6fb0',label:'BEAUTY SALON'},
       {x:55,y:24,w:40,h:48,c:'#1f7a8c',label:'OPTICIEN'}]},
@@ -166,7 +166,7 @@ const ALL = SCENES.flatMap(s => s.hotspots);
 const BY_ID = Object.fromEntries(ALL.map(h => [h.id, h]));
 const TOTAL = ALL.filter(h => h.tech).length;
 const techDone = k => ALL.filter(h => h.tech === k).every(h => state.done.get(h.id) === 'right');
-const state = { scene: 0, done: new Map(), busy: false, muted: false, arrowOK: false };
+const state = { scene: 0, done: new Map(), busy: false, muted: false };
 const rights = () => [...state.done.values()].filter(v => v === 'right').length;
 const eggs = () => [...state.done.values()].filter(v => v === 'egg').length;
 const wrongs = () => [...state.done.values()].filter(v => v === 'wrong').length;
@@ -185,11 +185,19 @@ const COP_PAL = { n:'#22306b', y:'#ffd23f', k:'#111111', s:'#f2b98d', m:'#6b3f1d
 const copSVG = cls => sprite(COP, COP_PAL, cls);
 
 
-/* fallback-pijl (als images/arrow.png ontbreekt), automatisch getekend */
-function arrowSVG() {
-  const W = 15, H = 11;
-  const inM = (x, y) => x >= 0 && y >= 0 && x < W && y < H && (x <= 7 ? (y >= 3 && y <= 7) : x <= 14 - Math.abs(y - 5));
-  const edge = (x, y) => inM(x, y) && !(inM(x-1,y) && inM(x+1,y) && inM(x,y-1) && inM(x,y+1));
+/* groene pixelpijl, automatisch getekend */
+/* Pijlvormen op een raster van 15x11 (punt rechts in het midden). d = afstand tot de middelste rij.
+   Geeft een vorm 2 terug, dan wordt die pixel altijd donkergroen (rand). */
+const ARROW_SHAPES = {
+  klassiek:     (x, d) => x <= 7 ? d <= 2 : x <= 14 - d && (x === 8 && d === 2 ? 2 : true), // smalle schacht, grote punt; donkere hoekjes waar schacht en punt samenkomen
+  stevig:       (x, d) => x >= 2 && (x <= 8 ? d <= 3 : x <= 14 - d),        // korte, dikke schacht
+  zwaluwstaart: (x, d) => x <= 7 ? d <= 2 && x > 2 - d : x <= 14 - d,       // klassiek met een V-inkeping achteraan
+  chevron:      (x, d) => x >= 10 - d - 4 && x <= 14 - d                    // dikke ">" zonder schacht
+};
+function arrowSVG(style = CONFIG.arrowStyle) {
+  const W = 15, H = 11, shape = ARROW_SHAPES[style] || ARROW_SHAPES.klassiek;
+  const inM = (x, y) => x >= 0 && y >= 0 && x < W && y < H && shape(x, Math.abs(y - 5));
+  const edge = (x, y) => inM(x, y) && (inM(x, y) === 2 || !(inM(x-1,y) && inM(x+1,y) && inM(x,y-1) && inM(x,y+1)));
   const rows = [];
   for (let y = 0; y < H; y++) { let s = ''; for (let x = 0; x < W; x++) s += !inM(x,y) ? '.' : edge(x,y) ? 'd' : edge(x,y-1) ? 'h' : 'g'; rows.push(s); }
   return sprite(rows, { d:'#0a4d1a', g:'#3ddc4b', h:'#a2ffab' });
@@ -253,15 +261,14 @@ function paintOver(node, animate) {
 
 function buildView(i) {
   const sc = SCENES[i], v = el('div', 'view');
-  if (sc.useImage) { const im = el('img', 'bg'); im.src = sc.image; im.alt = ''; im.draggable = false; v.appendChild(im); }
-  else v.appendChild(placeholderBG(sc));
+  v.appendChild(placeholderBG(sc));
   (sc.sprites || []).forEach(d => { const w = el('div'); w.innerHTML = DECO[d.kind](); const n = w.firstChild; n.style.cssText += `left:${d.x}%;top:${d.y}%;width:${d.w}%`; v.appendChild(n); });
   sc.hotspots.forEach(h => {
-    const n = el('div', 'hotspot' + (h.clear ? ' over' : '') + (sc.useImage || h.clear ? '' : ' poster ' + h.cls));
+    const n = el('div', 'hotspot' + (h.clear ? ' over' : '') + (h.clear ? '' : ' poster ' + h.cls));
     n.style.cssText += `left:${h.x}%;top:${h.y}%;width:${h.w}%;height:${h.h}%`;
     n.dataset.id = h.id; if (!h.tech && !h.egg) n.dataset.fair = '1';
     if (h.egg === 'stagiair') { n.className = 'hotspot egg-clear'; if (state.done.has(h.id)) { const j = v.querySelector('.deco.janitor'); if (j) { j.classList.add('shock'); splat(j, false); } } }
-    else if (!sc.useImage && !h.clear) n.innerHTML = h.html;
+    else if (!h.clear) n.innerHTML = h.html;
     if (state.done.has(h.id) && h.egg !== 'stagiair') paintOver(n, false);
     n.addEventListener('click', () => onHotspot(h, n));
     v.appendChild(n);
@@ -552,15 +559,9 @@ views.addEventListener('pointerdown', e => {
 if (location.search.includes('edit')) document.body.classList.add('edit');
 
 /* =====================================================================
-   8. START: laad afbeeldingen (indien aanwezig), toon dan het titelscherm
+   8. START: toon het titelscherm
    ===================================================================== */
-const load = src => new Promise(res => { const i = new Image(); i.onload = () => res(true); i.onerror = () => res(false); i.src = src; });
-Promise.all([
-  ...SCENES.map(async sc => { sc.useImage = await load(sc.image); }),
-  load(CONFIG.arrowImage).then(ok => { state.arrowOK = ok; })
-]).then(() => {
-  const arrowHTML = state.arrowOK ? `<img src="${CONFIG.arrowImage}" alt="" draggable="false">` : arrowSVG();
-  $('#a-left').innerHTML = arrowHTML; $('#a-right').innerHTML = arrowHTML;
-  views.appendChild(buildView(0)); updateHUD(); showTitle();
-});
+const arrowHTML = arrowSVG();
+$('#a-left').innerHTML = arrowHTML; $('#a-right').innerHTML = arrowHTML;
+views.appendChild(buildView(0)); updateHUD(); showTitle();
 })();
