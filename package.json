@@ -1,0 +1,16 @@
+{
+  "name": "robertwebapp",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "build:js": "esbuild js/main.js --minify --outfile=dist/js/main.js",
+    "build:css": "esbuild css/style.css --minify --outfile=dist/css/style.css",
+    "build:html": "node -e \"require('fs').cpSync('index.html','dist/index.html')\"",
+    "build": "npm run build:js && npm run build:css && npm run build:html"
+  },
+  "type": "commonjs",
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "private": true
+}

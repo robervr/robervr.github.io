@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Misleiding Mall Cop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="app">
+  <div class="frame">
+    <header class="hud">
+      <div class="brand">Misleiding Mall Cop</div>
+      <div class="progress" aria-live="polite"><div class="pips" id="pips"></div><span id="count"></span></div>
+      <div class="btns">
+        <button id="b-dossier">Dossier</button>
+        <button id="b-sound">Geluid: aan</button>
+        <button id="b-quit">Stop</button>
+        <button id="b-finish" class="primary">Ronde afronden</button>
+      </div>
+    </header>
+    <div class="stage" id="stage">
+      <div id="views"></div>
+      <button class="arrow left" id="a-left" aria-label="Ga naar links"></button>
+      <button class="arrow right" id="a-right" aria-label="Ga naar rechts"></button>
+      <div class="tag" id="tag"></div>
+      <div class="bubble" id="bubble" role="status"></div>
+      <div class="editbadge">EDIT-MODUS</div>
+    </div>
+  </div>
+</div>
+<div class="overlay" id="overlay"></div>
+<div class="toast" id="toast"></div>
+
+<script src="js/main.js"></script>
+</body>
+</html>
