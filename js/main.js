@@ -253,7 +253,7 @@ function paintOver(node, animate) {
     if (!animate) d.style.height = d._h;
     p.appendChild(d); drips.push(d);
   }
-  node.appendChild(p);
+  node.appendChild(p); node.classList.add('painted');
   if (animate) requestAnimationFrame(() => requestAnimationFrame(() => {
     stripes.forEach(s => s.style.transform = 'scaleX(1)'); drips.forEach(d => d.style.height = d._h);
   }));
