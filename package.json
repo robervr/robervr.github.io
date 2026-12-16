@@ -5,7 +5,7 @@
   "scripts": {
     "build:js": "esbuild js/main.js --minify --outfile=dist/js/main.js",
     "build:css": "esbuild css/style.css --minify --outfile=dist/css/style.css",
-    "build:html": "node -e \"require('fs').cpSync('index.html','dist/index.html')\"",
+    "build:html": "node -e \"const fs=require('fs');for(const f of ['index.html','game.html'])fs.cpSync(f,'dist/'+f);if(fs.existsSync('images'))fs.cpSync('images','dist/images',{recursive:true})\"",
     "build": "npm run build:js && npm run build:css && npm run build:html"
   },
   "type": "commonjs",
